@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#054a25" />
+    <title>PWX Records</title>
+    <meta
+      name="description"
+      content="Official home of PWX Records. Stream releases, watch music videos, check live UPC/ISRC catalogue status, and pre-save upcoming drops."
+    />
+    <meta property="og:title" content="PWX Records" />
+    <meta
+      property="og:description"
+      content="Official home of PWX Records. Stream releases, watch music videos, check live UPC/ISRC catalogue status, and pre-save upcoming drops."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/assets/aistudio/leohenrick30-cd-10616759_640__2__1ff19f1b.png"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      #px-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 30px;
+        background: radial-gradient(circle at 50% 45%, #1fb35a, #054a25 70%);
+        transition: opacity 0.55s, visibility 0.55s;
+      }
+      #px-loader.done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #px-loader .loader-logo {
+        position: relative;
+        width: min(320px, 72vw);
+        aspect-ratio: 1036 / 382;
+        overflow: hidden;
+        filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.35))
+          drop-shadow(0 8px 26px rgba(0, 0, 0, 0.4));
+        animation: px-pop 1.8s ease-in-out infinite;
+      }
+      #px-loader .loader-logo img {
+        position: absolute;
+        width: 104.25%;
+        height: 282.2%;
+        left: -3.67%;
+        top: -92.15%;
+        max-width: none;
+      }
+      #px-loader .eq {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 38px;
+      }
+      #px-loader .eq i {
+        display: block;
+        width: 6px;
+        height: 8px;
+        border-radius: 3px;
+        background: #d6ff4d;
+        animation: px-eq 1s ease-in-out infinite;
+      }
+      #px-loader .eq i:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      #px-loader .eq i:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      #px-loader .eq i:nth-child(4) {
+        animation-delay: 0.45s;
+      }
+      #px-loader .eq i:nth-child(5) {
+        animation-delay: 0.6s;
+      }
+      @keyframes px-eq {
+        0%,
+        100% {
+          height: 8px;
+        }
+        50% {
+          height: 38px;
+        }
+      }
+      @keyframes px-pop {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.04);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #px-loader .loader-logo,
+        #px-loader .eq i {
+          animation: none;
+        }
+        #px-loader .eq i {
+          height: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="px-loader" aria-label="Loading">
+      <div class="loader-logo">
+        <img
+          src="/assets/aistudio/leohenrick30-cd-10616759_640__2__1ff19f1b.png"
+          alt="PWX Records"
+        />
+      </div>
+      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        var loader = document.getElementById('px-loader');
+        var start = Date.now();
+        var closed = false;
+        function close() {
+          if (closed || !loader) return;
+          closed = true;
+          setTimeout(function () {
+            loader.classList.add('done');
+            setTimeout(function () {
+              loader.remove();
+            }, 700);
+          }, Math.max(0, 900 - (Date.now() - start)));
+        }
+        if (document.readyState === 'complete') close();
+        else window.addEventListener('load', close, { once: true });
+        setTimeout(close, 6000);
+      })();
+    </script>
+    <script>
+      (function () {
+        var paths = { presave: 'presave', releases: 'releases', videos: 'videos', about: 'about' };
+        function sectionFor(path) {
+          var key = (path || '/').replace(/^\/+|\/+$/g, '');
+          if (!key || key === 'home') return document.querySelector('main section');
+          return document.getElementById(paths[key] || key);
+        }
+        function go(path, update) {
+          var target = sectionFor(path);
+          if (!target) return false;
+          if (update) history.pushState({}, '', path === '/' ? '/' : '/' + path);
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return true;
+        }
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest('a');
+          if (!a) return;
+          var u;
+          try {
+            u = new URL(a.href, location.href);
+          } catch (_) {
+            return;
+          }
+          if (u.origin !== location.origin) return;
+          var p = u.pathname.replace(/^\/+|\/+$/g, '');
+          if (['presave', 'releases', 'videos', 'about'].indexOf(p) < 0) return;
+          e.preventDefault();
+          go(p, true);
+        });
+        window.addEventListener('popstate', function () {
+          go(location.pathname.replace(/^\/+|\/+$/g, ''), false);
+        });
+        window.addEventListener('load', function () {
+          var p = location.pathname.replace(/^\/+|\/+$/g, '');
+          if (p && paths[p])
+            setTimeout(function () {
+              go(p, false);
+            }, 80);
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,430 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import MediaModal from './components/MediaModal';
+import PreSaveSection from './components/PreSaveSection';
+import PwxLogo from './components/PwxLogo';
+import ReleasesSection from './components/ReleasesSection';
+import VideosSection from './components/VideosSection';
+import type { LookupResponse, PresaveConfig, ReleaseItem, VideoItem } from './types';
+
+const DEFAULT_PRESAVE: PresaveConfig = {
+  title: 'Life As Is',
+  artist: 'Lil Minty',
+  upc: '5061081012424',
+  isrc: 'UKJKF2600500',
+  releaseDate: '2026-12-08',
+  presaveUrl: 'https://ffm.to/c862831ef45c6973920eb53ee9c3079cedb2adfdd18b3965',
+  updatedAt: '',
+};
+
+const STATIC_LOOKUP_FALLBACK: LookupResponse = {
+  matched: true,
+  query: {
+    upc: DEFAULT_PRESAVE.upc,
+    isrc: DEFAULT_PRESAVE.isrc,
+  },
+  release: {
+    title: DEFAULT_PRESAVE.title,
+    artist: DEFAULT_PRESAVE.artist,
+    releaseDate: DEFAULT_PRESAVE.releaseDate,
+    artworkUrl:
+      'https://i.ffmcdn.com/v1/ffm-delivery-1/vkpYVZf7i28fA3uXKTCFn-o-95R2zSIi/w_1108,h_1108,c_lfill,f_jpg/link/6af1a8ff2900001200f2e139/6af1a9003800002c0008bf10_2ff87ef316d6ed769ea2d14bcbece355.jpeg.img',
+    label: 'PWX Records',
+    upc: DEFAULT_PRESAVE.upc,
+    isrc: DEFAULT_PRESAVE.isrc,
+    source: 'Feature.fm',
+    links: {},
+  },
+  presaveOverride: DEFAULT_PRESAVE,
+  sources: [],
+  checkedAt: '',
+};
+
+const FALLBACK_VIDEOS: VideoItem[] = [
+  {
+    id: 'QyQEiPwptp4',
+    title: 'Maybe Dream it - Official Music Video',
+    author: 'PwMusic',
+    thumbnailUrl: 'https://i.ytimg.com/vi/QyQEiPwptp4/hqdefault.jpg',
+  },
+  {
+    id: 'sihEpebJ-vY',
+    title: 'You Knew What You Were Gonna do',
+    author: 'Fred Nalafair - Topic',
+    thumbnailUrl: 'https://i.ytimg.com/vi/sihEpebJ-vY/hqdefault.jpg',
+  },
+  {
+    id: 'tmRh5ufAiMY',
+    title: 'When Im Not In Control',
+    author: 'FMG Music - Topic',
+    thumbnailUrl: 'https://i.ytimg.com/vi/tmRh5ufAiMY/hqdefault.jpg',
+  },
+  {
+    id: 'eniDOR7egmk',
+    title: 'Until We Meet Again',
+    author: 'Pw Music - Topic',
+    thumbnailUrl: 'https://i.ytimg.com/vi/eniDOR7egmk/hqdefault.jpg',
+  },
+  {
+    id: 'D5q9lqX4tAw',
+    title: 'EveryDay',
+    author: 'PWX Records',
+    thumbnailUrl: 'https://i.ytimg.com/vi/D5q9lqX4tAw/hqdefault.jpg',
+  },
+  {
+    id: 'G6tZplZsqo4',
+    title: 'The Revenge',
+    author: 'PWX Records',
+    thumbnailUrl: 'https://i.ytimg.com/vi/G6tZplZsqo4/hqdefault.jpg',
+  },
+];
+
+function jsonpRequest(url: string): Promise<{ results?: Array<Record<string, unknown>> }> {
+  return new Promise((resolve, reject) => {
+    const cb = `pwx_cb_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const win = window as unknown as Record<string, unknown>;
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      delete win[cb];
+      script.remove();
+    };
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('JSONP timeout'));
+    }, 8000);
+    win[cb] = (data: { results?: Array<Record<string, unknown>> }) => {
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('JSONP error'));
+    };
+    script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${cb}`;
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchStaticItunesReleases(): Promise<ReleaseItem[]> {
+  try {
+    const data = await jsonpRequest(
+      'https://itunes.apple.com/lookup?id=6823690685&entity=album&limit=50&country=gb',
+    );
+    return (data.results || [])
+      .filter((row) => row.wrapperType === 'collection')
+      .map((row) => {
+        const rawName = String(row.collectionName || '');
+        const title = rawName.replace(/\s*-\s*(single|ep)$/i, '').trim();
+        const type = /- single$/i.test(rawName)
+          ? 'Single'
+          : /- ep$/i.test(rawName)
+            ? 'EP'
+            : Number(row.trackCount || 0) <= 3
+              ? 'Single'
+              : 'Album';
+        return {
+          id: `apple-${row.collectionId}`,
+          title,
+          artist: String(row.artistName || 'PWX Records'),
+          type,
+          date: String(row.releaseDate || '').slice(0, 10),
+          artworkUrl: String(row.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+          appleMusicUrl: String(row.collectionViewUrl || ''),
+          appleCollectionId: Number(row.collectionId),
+        };
+      })
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  } catch {
+    return [];
+  }
+}
+
+export default function App() {
+  const [presaveConfig, setPresaveConfig] = useState<PresaveConfig>(DEFAULT_PRESAVE);
+  const [lookupData, setLookupData] = useState<LookupResponse>(STATIC_LOOKUP_FALLBACK);
+  const [lookupLoading, setLookupLoading] = useState(true);
+  const [releases, setReleases] = useState<ReleaseItem[]>([]);
+  const [releasesLoading, setReleasesLoading] = useState(true);
+  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [videosLoading, setVideosLoading] = useState(true);
+  const [selectedRelease, setSelectedRelease] = useState<ReleaseItem | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+
+  const runBackgroundLookup = useCallback(async (upc: string, isrc: string) => {
+    try {
+      const params = new URLSearchParams();
+      if (upc) params.set('upc', upc);
+      if (isrc) params.set('isrc', isrc);
+      const r = await fetch(`/api/lookup?${params.toString()}`);
+      if (!r.ok) return;
+      if (!(r.headers.get('content-type') || '').includes('application/json')) return;
+      const data = (await r.json()) as LookupResponse;
+      if (data.release) setLookupData(data);
+      if (data.presaveOverride) setPresaveConfig(data.presaveOverride);
+    } catch {
+      // keep fallback lookup data
+    } finally {
+      setLookupLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let activeUpc = DEFAULT_PRESAVE.upc;
+    let activeIsrc = DEFAULT_PRESAVE.isrc;
+
+    fetch('/api/presave-config')
+      .then((r) => {
+        const ct = r.headers.get('content-type') || '';
+        return r.ok && ct.includes('application/json')
+          ? (r.json() as Promise<PresaveConfig>)
+          : DEFAULT_PRESAVE;
+      })
+      .then((cfg) => {
+        setPresaveConfig(cfg);
+        activeUpc = cfg.upc || DEFAULT_PRESAVE.upc;
+        activeIsrc = cfg.isrc || DEFAULT_PRESAVE.isrc;
+        return runBackgroundLookup(activeUpc, activeIsrc);
+      })
+      .catch(() => runBackgroundLookup(activeUpc, activeIsrc));
+
+    const pollId = window.setInterval(() => {
+      runBackgroundLookup(activeUpc, activeIsrc);
+    }, 300000);
+
+    fetch('/api/releases')
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) throw new Error('no backend');
+        return (await r.json()) as { items?: ReleaseItem[] };
+      })
+      .then((d) => {
+        const list = Array.isArray(d.items) ? d.items : [];
+        if (list.length > 0) setReleases(list);
+        else return fetchStaticItunesReleases().then(setReleases);
+      })
+      .catch(() => fetchStaticItunesReleases().then(setReleases))
+      .finally(() => setReleasesLoading(false));
+
+    fetch('/api/videos')
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) throw new Error('no backend');
+        return (await r.json()) as { items?: VideoItem[] };
+      })
+      .then((d) => {
+        setVideos(Array.isArray(d.items) && d.items.length > 0 ? d.items : FALLBACK_VIDEOS);
+      })
+      .catch(() => setVideos(FALLBACK_VIDEOS))
+      .finally(() => setVideosLoading(false));
+
+    return () => window.clearInterval(pollId);
+  }, [runBackgroundLookup]);
+
+  return (
+    <div id="top" className="min-h-screen text-[#f4fff8]">
+      <header className="fixed left-1/2 top-3 z-40 w-[min(1100px,calc(100%-24px))] -translate-x-1/2">
+        <div className="flex h-14 items-center justify-between gap-8 rounded-2xl border border-white/15 bg-[#021c0d]/80 px-4 shadow-2xl backdrop-blur-lg md:h-16 md:px-5">
+          <a href="#top" className="shrink-0 whitespace-nowrap" aria-label="PWX Records home">
+            <PwxLogo className="h-7 md:h-9" />
+          </a>
+          <nav className="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
+            <a
+              href="/presave"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
+            >
+              Pre-Save
+            </a>
+            <a
+              href="/releases"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
+            >
+              Releases
+            </a>
+            <a
+              href="/videos"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
+            >
+              Videos
+            </a>
+            <a
+              href="/about"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
+            >
+              About
+            </a>
+          </nav>
+          <a
+            href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-4 py-2 text-xs font-extrabold text-[#05260e] transition-colors hover:bg-white md:text-sm"
+          >
+            <span>Listen</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      </header>
+
+      <main>
+        <section className="relative grid min-h-[760px] place-items-center overflow-hidden px-5 pb-20 pt-32 text-center md:min-h-[840px] md:pt-36">
+          <div
+            aria-hidden="true"
+            className="px-hero-vinyl px-vinyl-spin pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(780px,125vw)] -translate-x-1/2 -translate-y-[52%] rounded-full opacity-50 shadow-[0_0_120px_rgba(0,0,0,0.35)]"
+          />
+          <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
+            <div className="px-hero-bob">
+              <PwxLogo className="w-[min(560px,84vw)]" />
+            </div>
+            <p className="mt-7 text-xs font-bold uppercase tracking-[0.24em] text-[#d6ff4d]">
+              Official Label Home
+            </p>
+            <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
+              Music that hits different.
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#b5dcc3] sm:text-lg">
+              The official home of PWX Records. Stream the music, watch the videos and keep up with
+              every new release.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <a
+                href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3.5 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
+              >
+                <span>Listen on Spotify</span>
+              </a>
+              <a
+                href="https://www.youtube.com/channel/UCqqzXWyzhuZ7PBNC1yMHXkQ"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#021c0d]/75 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
+              >
+                <span>Watch on YouTube</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <PreSaveSection
+          lookupData={lookupData}
+          loading={lookupLoading}
+          presaveConfig={presaveConfig}
+        />
+
+        <ReleasesSection
+          releases={releases}
+          loading={releasesLoading}
+          onSelectRelease={setSelectedRelease}
+        />
+
+        <VideosSection
+          videos={videos}
+          loading={videosLoading}
+          onSelectVideo={setSelectedVideo}
+        />
+
+        <section id="about" className="py-16 scroll-mt-24">
+          <div className="mx-auto grid w-[min(1140px,calc(100%-40px))] gap-5 md:grid-cols-[1.2fr_1fr]">
+            <div className="rounded-3xl border border-white/12 bg-[#021c0d]/60 p-8 md:p-10">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">About</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+                This is PWX Records.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-[#b5dcc3] md:text-base">
+                PWX Records is the home for our artists and releases. Everything we put out lands
+                here first, so stream the music, watch the videos and follow along for what&apos;s
+                next.
+              </p>
+            </div>
+            <div className="flex flex-col justify-center gap-3 rounded-3xl border border-white/12 bg-[#021c0d]/60 p-8 md:p-10">
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">
+                Listen Everywhere
+              </p>
+              <a
+                href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-5 py-4 font-bold text-white transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
+              >
+                <span>Spotify</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href="https://music.apple.com/gb/artist/powerx-records/6823690685"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-5 py-4 font-bold text-white transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
+              >
+                <span>Apple Music</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href="https://www.youtube.com/channel/UCqqzXWyzhuZ7PBNC1yMHXkQ"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-5 py-4 font-bold text-white transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
+              >
+                <span>YouTube</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="pb-20 pt-4">
+          <div className="mx-auto w-[min(1140px,calc(100%-40px))]">
+            <div className="flex flex-col justify-between gap-6 rounded-3xl bg-gradient-to-br from-[#d6ff4d] to-[#7ee33f] p-8 text-[#05260e] md:flex-row md:items-center md:p-11">
+              <div>
+                <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+                  Never miss a drop.
+                </h2>
+                <p className="mt-2 text-sm font-bold opacity-85 md:text-base">
+                  Follow us on Spotify and subscribe on YouTube for every new release.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                >
+                  <span>Follow on Spotify</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://www.youtube.com/channel/UCqqzXWyzhuZ7PBNC1yMHXkQ?sub_confirmation=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                >
+                  <span>Subscribe</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/12 py-12 text-xs text-[#8fc4a2]">
+        <div className="mx-auto flex w-[min(1140px,calc(100%-40px))] flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <PwxLogo className="h-8" />
+          <p>© {new Date().getFullYear()} PWX Records. All rights reserved.</p>
+        </div>
+      </footer>
+
+      <MediaModal
+        release={selectedRelease}
+        video={selectedVideo}
+        onClose={() => {
+          setSelectedRelease(null);
+          setSelectedVideo(null);
+        }}
+      />
+    </div>
+  );
+}
