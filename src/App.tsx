@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import ArtistDashboard from './components/dashboard/ArtistDashboard';
 import MediaModal from './components/MediaModal';
 import PreSaveSection from './components/PreSaveSection';
 import PwxLogo from './components/PwxLogo';
@@ -8,6 +9,10 @@ import VideosSection from './components/VideosSection';
 import type { LookupResponse, PresaveConfig, ReleaseItem, VideoItem } from './types';
 
 const CMS_DASHBOARD_URL = 'https://cmsdashboard.pwxglobal.co.uk/';
+
+function isDashboardPath(pathname: string): boolean {
+  return pathname.replace(/^\/+|\/+$/g, '').toLowerCase() === 'dashboard';
+}
 
 const DEFAULT_PRESAVE: PresaveConfig = {
   title: 'Life As Is',
@@ -143,6 +148,9 @@ async function fetchStaticItunesReleases(): Promise<ReleaseItem[]> {
 }
 
 export default function App() {
+  const [view, setView] = useState<'site' | 'dashboard'>(() =>
+    typeof window !== 'undefined' && isDashboardPath(window.location.pathname) ? 'dashboard' : 'site',
+  );
   const [presaveConfig, setPresaveConfig] = useState<PresaveConfig>(DEFAULT_PRESAVE);
   const [lookupData, setLookupData] = useState<LookupResponse>(STATIC_LOOKUP_FALLBACK);
   const [lookupLoading, setLookupLoading] = useState(true);
@@ -152,6 +160,30 @@ export default function App() {
   const [videosLoading, setVideosLoading] = useState(true);
   const [selectedRelease, setSelectedRelease] = useState<ReleaseItem | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+
+  const openDashboard = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/dashboard');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setView('dashboard');
+  }, []);
+
+  const openHome = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    setView('site');
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setView(isDashboardPath(window.location.pathname) ? 'dashboard' : 'site');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const runBackgroundLookup = useCallback(async (upc: string, isrc: string) => {
     try {
@@ -223,6 +255,10 @@ export default function App() {
     return () => window.clearInterval(pollId);
   }, [runBackgroundLookup]);
 
+  if (view === 'dashboard') {
+    return <ArtistDashboard onBackHome={openHome} cmsUrl={CMS_DASHBOARD_URL} />;
+  }
+
   return (
     <div id="top" className="min-h-screen text-[#f4fff8]">
       <header className="fixed left-1/2 top-3 z-40 w-[min(1100px,calc(100%-24px))] -translate-x-1/2">
@@ -262,15 +298,14 @@ export default function App() {
               About
             </a>
           </nav>
-          <a
-            href={CMS_DASHBOARD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={openDashboard}
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-4 py-2 text-xs font-extrabold text-[#05260e] transition-colors hover:bg-white md:text-sm"
           >
             <span>Publish Music</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          </button>
         </div>
       </header>
 
@@ -296,22 +331,21 @@ export default function App() {
               catalog.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={openDashboard}
+                className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3.5 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
+              >
+                <span>Open Artist Dashboard</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
               <a
                 href={CMS_DASHBOARD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3.5 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
-              >
-                <span>Open CMS Dashboard</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#021c0d]/75 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
               >
-                <span>Listen on Spotify</span>
+                <span>Open Existing CMS</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
@@ -352,15 +386,25 @@ export default function App() {
                     your music out to major streaming stores worldwide.
                   </p>
                 </div>
-                <a
-                  href={CMS_DASHBOARD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
-                >
-                  <span>Go to CMS Dashboard</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={openDashboard}
+                    className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
+                  >
+                    <span>Open Artist Dashboard</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <a
+                    href={CMS_DASHBOARD_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-black/25 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
+                  >
+                    <span>External CMS</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
 
               <div className="mt-8 grid gap-4 border-t border-white/12 pt-8 md:grid-cols-3">
@@ -407,13 +451,21 @@ export default function App() {
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">
                 Listen &amp; Publish
               </p>
+              <button
+                type="button"
+                onClick={openDashboard}
+                className="flex items-center justify-between rounded-2xl border border-[#d6ff4d]/40 bg-[#d6ff4d]/10 px-5 py-4 text-left font-bold text-[#d6ff4d] transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:bg-[#d6ff4d]/20"
+              >
+                <span>Artist Dashboard</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
               <a
                 href={CMS_DASHBOARD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-2xl border border-[#d6ff4d]/40 bg-[#d6ff4d]/10 px-5 py-4 font-bold text-[#d6ff4d] transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:bg-[#d6ff4d]/20"
+                className="flex items-center justify-between rounded-2xl border border-white/12 bg-black/25 px-5 py-4 font-bold text-white transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
               >
-                <span>CMS Dashboard</span>
+                <span>External CMS</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
@@ -460,13 +512,21 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={openDashboard}
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                >
+                  <span>Open Artist Dashboard</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
                 <a
                   href={CMS_DASHBOARD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e]/15 px-5 py-3 text-sm font-extrabold text-[#05260e] transition-colors hover:bg-[#05260e] hover:text-[#d6ff4d]"
                 >
-                  <span>Open CMS Dashboard</span>
+                  <span>External CMS</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a

@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public-facing artist profile shown inside PWX Records dashboard.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "spotifyUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "appleMusicUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "stageName", "bio", "spotifyUrl", "appleMusicUrl", "youtubeUrl", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private artist contact and payout details strictly isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "legalName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "spaceMediaEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "payoutMethod": {
+          "type": "string",
+          "enum": ["bank_transfer", "paypal", "wise"]
+        },
+        "payoutDetails": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "legalName", "spaceMediaEmail", "payoutMethod", "payoutDetails", "createdAt", "updatedAt"]
+    },
+    "Release": {
+      "title": "Release",
+      "description": "SpaceMedia-compliant artist release submission queued for the local PC Playwright worker.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "releaseType": {
+          "type": "string",
+          "enum": ["Single", "EP", "Album"]
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "language": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "releaseDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "explicit": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string",
+          "enum": ["PWX Records"]
+        },
+        "audioUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "artworkUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500
+        },
+        "copyrightLine": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "pLine": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "cLine": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "songwriterCredits": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "complianceAccepted": {
+          "type": "boolean"
+        },
+        "trackTitles": {
+          "type": "array",
+          "description": "Bounded list of up to 20 track titles matching Single (1-3), EP (2-6), or Album (7-20)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_push", "pushing", "submitted", "in_review", "live", "failed", "takedown_requested", "taken_down"]
+        },
+        "upc": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "isrc": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "spotifyUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "appleMusicUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "streams": {
+          "type": "integer"
+        },
+        "earningsGbp": {
+          "type": "number"
+        },
+        "workerNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "artistName",
+        "title",
+        "releaseType",
+        "genre",
+        "language",
+        "releaseDate",
+        "explicit",
+        "label",
+        "audioUrl",
+        "artworkUrl",
+        "copyrightLine",
+        "pLine",
+        "cLine",
+        "songwriterCredits",
+        "complianceAccepted",
+        "trackTitles",
+        "status",
+        "upc",
+        "isrc",
+        "spotifyUrl",
+        "appleMusicUrl",
+        "streams",
+        "earningsGbp",
+        "workerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayoutRequest": {
+      "title": "PayoutRequest",
+      "description": "Artist payout request with destination kept private to owner and admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amountGbp": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["bank_transfer", "paypal", "wise"]
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["requested", "approved", "paid", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "artistName", "amountGbp", "method", "destination", "status", "adminNote", "createdAt", "updatedAt"]
+    },
+    "WorkerStatus": {
+      "title": "WorkerStatus",
+      "description": "Heartbeat and latest sync summary reported by the local PC Playwright worker.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["idle", "pushing", "syncing", "error"]
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "processedCount": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["state", "lastMessage", "processedCount", "updatedAt"]
+    },
+    "AdminDoc": {
+      "title": "AdminDoc",
+      "description": "Trusted admin role membership document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Public artist profile documents."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private artist contact and payout settings isolated to owner and admin."
+    },
+    "/releases/{releaseId}": {
+      "schema": { "$ref": "#/entities/Release" },
+      "description": "Artist release queue and live synced SpaceMedia status records."
+    },
+    "/payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/PayoutRequest" },
+      "description": "Artist payout requests and fulfillment statuses."
+    },
+    "/workerStatus/{statusId}": {
+      "schema": { "$ref": "#/entities/WorkerStatus" },
+      "description": "PC Playwright worker heartbeat documents."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Trusted admin UID registry."
+    }
+  }
+}
