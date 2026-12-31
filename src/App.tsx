@@ -7,6 +7,8 @@ import ReleasesSection from './components/ReleasesSection';
 import VideosSection from './components/VideosSection';
 import type { LookupResponse, PresaveConfig, ReleaseItem, VideoItem } from './types';
 
+const CMS_DASHBOARD_URL = 'https://cmsdashboard.pwxglobal.co.uk/';
+
 const DEFAULT_PRESAVE: PresaveConfig = {
   title: 'Life As Is',
   artist: 'Lil Minty',
@@ -248,6 +250,12 @@ export default function App() {
               Videos
             </a>
             <a
+              href="/distribute"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
+            >
+              Distribute
+            </a>
+            <a
               href="/about"
               className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#b5dcc3] transition-colors hover:text-white"
             >
@@ -255,12 +263,12 @@ export default function App() {
             </a>
           </nav>
           <a
-            href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+            href={CMS_DASHBOARD_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-4 py-2 text-xs font-extrabold text-[#05260e] transition-colors hover:bg-white md:text-sm"
           >
-            <span>Listen</span>
+            <span>Publish Music</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
@@ -277,31 +285,33 @@ export default function App() {
               <PwxLogo className="w-[min(560px,84vw)]" />
             </div>
             <p className="mt-7 text-xs font-bold uppercase tracking-[0.24em] text-[#d6ff4d]">
-              Official Label Home
+              Music Distribution &amp; Label
             </p>
             <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
-              Music that hits different.
+              Release your music. Reach everywhere.
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#b5dcc3] sm:text-lg">
-              The official home of PWX Records. Stream the music, watch the videos and keep up with
-              every new release.
+              PWX Records gives independent artists a direct way to publish music across Spotify,
+              Apple Music, YouTube and more — while showcasing every release and video from our
+              catalog.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <a
-                href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                href={CMS_DASHBOARD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3.5 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
               >
-                <span>Listen on Spotify</span>
+                <span>Open CMS Dashboard</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
-                href="https://www.youtube.com/channel/UCqqzXWyzhuZ7PBNC1yMHXkQ"
+                href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-[#021c0d]/75 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-[#d6ff4d] hover:text-[#d6ff4d]"
               >
-                <span>Watch on YouTube</span>
+                <span>Listen on Spotify</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
@@ -326,7 +336,61 @@ export default function App() {
           onSelectVideo={setSelectedVideo}
         />
 
-        <section id="about" className="py-16 scroll-mt-24">
+        <section id="distribute" className="py-16 scroll-mt-24">
+          <div className="mx-auto w-[min(1140px,calc(100%-40px))]">
+            <div className="rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-8 shadow-2xl md:p-11">
+              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                <div className="max-w-xl">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">
+                    Music Distribution
+                  </p>
+                  <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+                    Anyone can publish with PWX Records.
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed text-[#b5dcc3] md:text-base">
+                    Upload your singles, EPs, or albums through our artist CMS dashboard and send
+                    your music out to major streaming stores worldwide.
+                  </p>
+                </div>
+                <a
+                  href={CMS_DASHBOARD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#d6ff4d] px-6 py-3 text-sm font-extrabold text-[#05260e] transition-transform hover:-translate-y-0.5 hover:bg-white"
+                >
+                  <span>Go to CMS Dashboard</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+
+              <div className="mt-8 grid gap-4 border-t border-white/12 pt-8 md:grid-cols-3">
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                  <p className="font-mono-tabular text-xs font-semibold text-[#d6ff4d]">01</p>
+                  <h3 className="mt-2 text-base font-bold text-white">Submit your release</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#b5dcc3]">
+                    Upload your audio, cover artwork, and track details inside the CMS dashboard.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                  <p className="font-mono-tabular text-xs font-semibold text-[#d6ff4d]">02</p>
+                  <h3 className="mt-2 text-base font-bold text-white">Delivered to stores</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#b5dcc3]">
+                    Distribute across Spotify, Apple Music, YouTube Music, and other platforms.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                  <p className="font-mono-tabular text-xs font-semibold text-[#d6ff4d]">03</p>
+                  <h3 className="mt-2 text-base font-bold text-white">Manage from one place</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#b5dcc3]">
+                    Keep track of your UPC/ISRC codes, release dates, and catalog status anytime.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="about" className="py-12 scroll-mt-24">
           <div className="mx-auto grid w-[min(1140px,calc(100%-40px))] gap-5 md:grid-cols-[1.2fr_1fr]">
             <div className="rounded-3xl border border-white/12 bg-[#021c0d]/60 p-8 md:p-10">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">About</p>
@@ -334,15 +398,24 @@ export default function App() {
                 This is PWX Records.
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-[#b5dcc3] md:text-base">
-                PWX Records is the home for our artists and releases. Everything we put out lands
-                here first, so stream the music, watch the videos and follow along for what&apos;s
-                next.
+                PWX Records is an open music distribution platform and record label built for
+                artists and listeners. Publish your own releases through our CMS or stream the
+                latest drops, music videos, and pre-saves right here.
               </p>
             </div>
             <div className="flex flex-col justify-center gap-3 rounded-3xl border border-white/12 bg-[#021c0d]/60 p-8 md:p-10">
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-[#d6ff4d]">
-                Listen Everywhere
+                Listen &amp; Publish
               </p>
+              <a
+                href={CMS_DASHBOARD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-[#d6ff4d]/40 bg-[#d6ff4d]/10 px-5 py-4 font-bold text-[#d6ff4d] transition-all hover:translate-x-1 hover:border-[#d6ff4d] hover:bg-[#d6ff4d]/20"
+              >
+                <span>CMS Dashboard</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
               <a
                 href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
                 target="_blank"
@@ -379,18 +452,28 @@ export default function App() {
             <div className="flex flex-col justify-between gap-6 rounded-3xl bg-gradient-to-br from-[#d6ff4d] to-[#7ee33f] p-8 text-[#05260e] md:flex-row md:items-center md:p-11">
               <div>
                 <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-                  Never miss a drop.
+                  Ready to drop your next track?
                 </h2>
                 <p className="mt-2 text-sm font-bold opacity-85 md:text-base">
-                  Follow us on Spotify and subscribe on YouTube for every new release.
+                  Publish your music via the PWX Records CMS dashboard or follow us for new
+                  releases.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <a
-                  href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                  href={CMS_DASHBOARD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                >
+                  <span>Open CMS Dashboard</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://open.spotify.com/artist/4CMM7jVrzPDccSyiYJOLL0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e]/15 px-5 py-3 text-sm font-extrabold text-[#05260e] transition-colors hover:bg-[#05260e] hover:text-[#d6ff4d]"
                 >
                   <span>Follow on Spotify</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -399,7 +482,7 @@ export default function App() {
                   href="https://www.youtube.com/channel/UCqqzXWyzhuZ7PBNC1yMHXkQ?sub_confirmation=1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e] px-5 py-3 text-sm font-extrabold text-[#d6ff4d] transition-colors hover:bg-white hover:text-[#05260e]"
+                  className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#05260e]/15 px-5 py-3 text-sm font-extrabold text-[#05260e] transition-colors hover:bg-[#05260e] hover:text-[#d6ff4d]"
                 >
                   <span>Subscribe</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

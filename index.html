@@ -7,12 +7,12 @@
     <title>PWX Records</title>
     <meta
       name="description"
-      content="Official home of PWX Records. Stream releases, watch music videos, check live UPC/ISRC catalogue status, and pre-save upcoming drops."
+      content="Official home of PWX Records Music Distribution. Publish your music to streaming platforms via our CMS dashboard, stream releases, watch music videos, and pre-save upcoming drops."
     />
     <meta property="og:title" content="PWX Records" />
     <meta
       property="og:description"
-      content="Official home of PWX Records. Stream releases, watch music videos, check live UPC/ISRC catalogue status, and pre-save upcoming drops."
+      content="Official home of PWX Records Music Distribution. Publish your music to streaming platforms via our CMS dashboard, stream releases, watch music videos, and pre-save upcoming drops."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -151,7 +151,7 @@
     </script>
     <script>
       (function () {
-        var paths = { presave: 'presave', releases: 'releases', videos: 'videos', about: 'about' };
+        var paths = { presave: 'presave', releases: 'releases', videos: 'videos', distribute: 'distribute', about: 'about' };
         function sectionFor(path) {
           var key = (path || '/').replace(/^\/+|\/+$/g, '');
           if (!key || key === 'home') return document.querySelector('main section');
@@ -175,7 +175,7 @@
           }
           if (u.origin !== location.origin) return;
           var p = u.pathname.replace(/^\/+|\/+$/g, '');
-          if (['presave', 'releases', 'videos', 'about'].indexOf(p) < 0) return;
+          if (['presave', 'releases', 'videos', 'distribute', 'about'].indexOf(p) < 0) return;
           e.preventDefault();
           go(p, true);
         });
