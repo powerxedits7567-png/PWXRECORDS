@@ -1,0 +1,52 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email in ['cms@records.pwxglobal.co.uk', 'powerxeditsbusines@gmail.com'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Artist cover artwork: JPEG, PNG, or TIFF up to 36 MB
+    match /releases/{userId}/artwork/{fileName} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId)
+        && request.resource.size > 0
+        && request.resource.size <= 36 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|tiff)');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Artist master audio: lossless WAV, FLAC, AIFF, or ALAC up to 250 MB
+    match /releases/{userId}/audio/{fileName} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId)
+        && request.resource.size > 0
+        && request.resource.size <= 250 * 1024 * 1024
+        && request.resource.contentType.matches('audio/(wav|x-wav|wave|flac|x-flac|aiff|x-aiff|mp4|alac)|application/octet-stream');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Member profile avatar & banner images: JPEG, PNG, or WEBP up to 10 MB
+    match /users/{userId}/{assetType}/{fileName} {
+      allow read: if assetType in ['avatar', 'banner'];
+      allow write: if assetType in ['avatar', 'banner']
+        && isOwner(userId)
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if assetType in ['avatar', 'banner'] && (isOwner(userId) || isAdmin());
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

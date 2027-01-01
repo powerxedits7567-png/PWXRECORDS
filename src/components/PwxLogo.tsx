@@ -1,4 +1,4 @@
-export const PWX_LOGO_SRC = '/assets/aistudio/leohenrick30-cd-10616759_640__2__1ff19f1b.png';
+export const PWX_LOGO_SRC = '/assets/pwx-logo.png';
 
 interface PwxLogoProps {
   className?: string;

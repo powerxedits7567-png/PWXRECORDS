@@ -1,0 +1,202 @@
+
+Build a Headless Browser Automator (Puppeteer / Playwright)
+
+Instead of paying for SpaceMedia's official REST API, you build your own custom UI and use a server-side automation script to log into your free SpaceMedia web dashboard in the background and click the buttons automatically whenever an artist submits a release in your UI.
+• How it works:
+	1. An artist fills out your sleek, custom-designed upload form on your site.
+	2. Your backend saves their audio, cover art, and metadata.
+	3. A headless browser script (using Playwright or Puppeteer in Node.js or Python) automatically logs into your SpaceMedia dashboard, fills in the form fields, uploads the audio/artwork, and hits Submit—all silently in the background.
+	4. The same script periodically scrapes your SpaceMedia dashboard to check release statuses and royalty balances, syncing them back to your custom UI so everything stays live and synced.
+• Cost: £0/month to SpaceMedia (you only pay for free-tier hosting like Vercel/Render/Railway).
+• The Catch (Important):
+	• Fragile: Whenever SpaceMedia updates their website's HTML or button names, your script breaks until you update the selectors.
+	• Terms of Service & CAPTCHAs: Automated browser bots can violate platform Terms of Service, trigger Cloudflare/bot blocks, or get your account flagged if you hammer their servers too fast.
+If you refuse to pay £49–£99/mo, refuse to use their UI, and refuse to switch platforms, browser automation is the only way left to connect your own UI to SpaceMedia for free.
+If you want to build this, let me know what programming language you prefer (Node.js or Python) and I can write the starter Playwright automation script to log into SpaceMedia and submit a release form automatically.
+AI responses may include mistakes. Learn more
+
+IO DOTN WANT  AFORM TAHST NOT A DASH
+
+A headless browser automator works for a full interactive dashboard, not just a single upload form—your artists log into your custom dashboard, see their tracks, stream stats, and payout balances, and never see SpaceMedia at all.
+
+How a Full Custom Dashboard Works on Top of SpaceMedia (For £0)
+
+Instead of sending artists to SpaceMedia, you build your own complete artist dashboard (using Next.js/React + Supabase) and run a Playwright background worker on your server that mirrors everything between your dashboard and SpaceMedia:
+1. Artist Login & Accounts: Artists sign up and log into your custom dashboard with their own profiles, bios, and payout details.
+2. Release Management: When an artist creates, edits, or takes down a release in your dashboard, your server's Playwright worker silently logs into your SpaceMedia admin account in the background and executes that exact action on SpaceMedia.
+3. Live Status & Royalties Sync: Every few hours, your background worker scrapes your SpaceMedia dashboard for updated release statuses ("In Review", "Approved", "Live", ISRCs) and royalty numbers, writing them straight into your database so your artists see live stats inside your dashboard UI.
+4. Payouts: Artists request payouts inside your dashboard UI, and your script triggers or logs the payout from your SpaceMedia balance.
+
+What You Need to Build This Stack (All Free Tiers)
+
+• Frontend Dashboard: Next.js or React (hosted free on Vercel).
+• Database & File Storage: Supabase or Cloudflare R2 (generous free tiers for storing user accounts, cover art, and WAV/FLAC files before pushing to SpaceMedia).
+• Sync Worker: Node.js or Python running Playwright (hosted on a free/low-cost worker tier like Railway or Render) to bridge your database with SpaceMedia's web interface.
+
+The Realistic Warning
+
+Because you aren't paying for the official API, this acts like an unofficial API you built yourself. It gives you 100% control over the dashboard UI for £0/month, but any time SpaceMedia changes a button or layout on their website, your sync worker will break until you update the script—and you risk account flags if SpaceMedia detects automated scraping.
+If you want to start building this custom dashboard architecture, tell me what tech stack you're using (e.g., Next.js/Node.js or Python) and I'll give you the database schema and starter Playwright sync script.
+AI responses may include mistakes. Learn more
+
+I WNZT IT TO AUTO PUSH NOT I DO EVREYTHING MYSEOF
+
+With that Playwright background worker setup, you don't touch anything yourself—it runs 100% automatically on your server 24/7.
+Once you write the code once and deploy it, here is what happens with zero manual work from you:
+1. Artist clicks "Submit Release" in your dashboard at 3:00 AM while you're asleep.
+2. Your server immediately wakes up the Playwright worker in the background (no human involved).
+3. The worker automatically logs into SpaceMedia, fills in every single metadata field, uploads the WAV and cover art files, and clicks "Submit to Stores" on its own.
+4. A cron job runs automatically every few hours to check SpaceMedia for approvals, ISRCs, and royalty earnings, pushing those updates straight back to your artist's dashboard screen.
+You never log into SpaceMedia manually, you never copy-paste data, and you never upload files yourself—your code acts as an invisible robot doing all the clicking in real time.
+If you want to build this auto-push robot right now, tell me whether you want to write it in Node.js (JavaScript/TypeScript) or Python, and I'll give you the exact starter code for the automated login and release-submission worker.
+AI responses may include mistakes. Learn more
+
+QALSO I DOTN WNA ARUN 2 SERVERS
+
+You don't need two servers—you can run your entire custom dashboard UI and the Playwright auto-push robot together on a single server.
+
+The Single-Server Setup (100% Free Tier)
+
+Instead of splitting your frontend and background worker across two hosts, deploy one unified full-stack app (using Next.js or Node.js/Express) to a single container host like Render, Railway, or Fly.io:
+1. One Codebase, One Server: Your custom artist dashboard frontend, API routes, and Playwright automation script all live inside the exact same project folder and run on one server instance.
+2. Instant Trigger on Click: When an artist clicks "Submit Release" in your dashboard UI, it calls an internal route (/api/push-release) on that same server, which immediately runs the Playwright script in the background—no external queue or second server required.
+3. Built-in Cron for Syncing: Use an in-process scheduler (like node-cron) inside that same app to automatically wake up every few hours, scrape SpaceMedia for live status/royalty updates, and save them to your database.
+4. Database & Files: Pair that single server with Supabase (free tier) to store user logins, release metadata, and temporary audio/artwork uploads.
+
+One Quick Caveat to Know
+
+Headless Chromium (which Playwright uses to automate SpaceMedia) uses about 300–500 MB of RAM while actively uploading a track. On a 512 MB free-tier server (like Render's free web service), launch Chromium only when a release is submitted and close the browser immediately (await browser.close()) once submitted so your single server never runs out of memory.
+If you want to set this up right now, tell me if you prefer Next.js (TypeScript/JavaScript) or Python (FastAPI/Flask), and I'll give you the single-project file structure and starter code ready to deploy on one server.
+AI responses may include mistakes. Learn more
+
+I DOITN WNA RUN RENDER THO
+
+You don't need Render—you can host this exact same single-server setup for £0 on other platforms, or even run it on your own computer/VPS.
+
+Free Alternatives to Render (Single Server, No Extra Cost)
+
+• Oracle Cloud Free Tier (Best Forever-Free Option): Gives you an Always-Free ARM VPS with up to 24 GB of RAM and 4 CPUs (zero sleep limits, plenty of RAM for headless Chromium, and runs 24/7 for £0/month).
+• Hugging Face Spaces (Free Docker Hosting): Lets you deploy a free Docker container with 16 GB of RAM and 2 vCPUs—more than enough to run your Next.js/Python dashboard and Playwright Chromium together on one server for £0.
+• Koyeb or Fly.io: Both offer free-tier Docker/web service deployments where your full-stack app and Playwright script live in one container.
+• Your Own PC / Laptop (While Testing): You can run the entire dashboard and Playwright robot locally on your own machine with zero cloud setup until you're ready to put it online.
+
+Why Serverless Hosts (Like Vercel Alone) Won't Work Here
+
+Standard serverless hosts like Vercel or Cloudflare Pages have strict 10–60 second timeout limits and don't include the Chromium browser binaries needed to automate SpaceMedia—so you need a container or VPS host like Oracle Cloud, Hugging Face Spaces, or Koyeb to keep everything on one free server.
+If you tell me which host you'd rather use (Oracle Cloud VPS, Hugging Face Spaces, Koyeb, or running locally first) and your preferred language (Node.js or Python), I'll give you the exact single-container setup and Playwright auto-push code.
+AI responses may include mistakes. Learn more
+
+ORCLA  IS NTO FREE STOP SAYING IT IS
+
+Fair point—Oracle Cloud’s free tier requires passing a strict credit/debit card verification (which often rejects virtual/prepaid cards or throws sign-up errors), and free ARM server capacity is notoriously hard to claim. Let's drop Oracle completely.
+If you want a single server, zero credit card verification headaches, and £0/month to run both your custom dashboard UI and the Playwright auto-push robot together:
+
+Best No-Card, Truly Free Single-Server Hosts
+
+1. Hugging Face Spaces (Docker SDK):
+	• Cost: £0/month, no credit card required.
+	• Specs: 16 GB RAM and 2 vCPUs—plenty of power to run your full-stack dashboard and headless Chromium on one server without crashing.
+	• Note: Spaces go to sleep after 48 hours of zero traffic unless pinged, which is completely fine for a label dashboard (it wakes up in a few seconds when someone visits or submits).
+2. Koyeb (Free Web Service):
+	• Cost: £0/month, no credit card required for the starter free service.
+	• Specs: Lets you deploy a single GitHub repo or Docker image containing both your frontend UI and your Playwright worker.
+3. Run Locally on Your Own PC/Laptop:
+	• Cost: £0/month, zero cloud sign-ups, instant setup while building.
+If you want to go ahead with Hugging Face Spaces, Koyeb, or running locally on your PC, let me know which one you pick and whether you prefer Node.js or Python, and I'll give you the single-project code to run both the dashboard and the auto-push worker together.
+AI responses may include mistakes. Learn more
+
+HUGGING SPACE S IS RTEMP
+
+You're right—Hugging Face Spaces has ephemeral storage, meaning any local files or SQLite databases saved inside the container get wiped whenever the Space restarts or goes to sleep.
+However, your app itself stays deployed permanently—you just pair it with a free external database/storage service so nothing ever gets lost on restart:
+1. App Server (Hugging Face Spaces or Koyeb): Runs your custom dashboard code and Playwright auto-push robot (stateless, so restarts don't hurt anything).
+2. Database & Audio Storage (Supabase or Cloudflare R2): Stores user accounts, release metadata, royalty numbers, and temporary WAV/artwork files permanently in the cloud on their free tiers.
+That way, even if the server restarts, every artist account, release, and stat is safely saved in Supabase, and your single server handles both the UI and the SpaceMedia auto-push robot with zero data loss.
+If you want to start building this single-server app + Supabase setup right now, tell me whether you prefer Node.js (Next.js) or Python (FastAPI) and I'll drop the starter code for the Playwright SpaceMedia auto-push worker.
+AI responses may include mistakes. Learn more
+
+HUGGING SPACE S IS TEMP ITS GONA WIPE EVREY SINGLR SERVER FILE
+
+No—Hugging Face Spaces does NOT wipe your app's code or server files when it restarts.
+Here is the exact difference so you don't have to worry about your app disappearing:
+• Your actual app & server code stay permanent: Anything pushed to your Space's Git repo or built into your Docker container (your dashboard UI, your Playwright robot, your API routes, your HTML/CSS/JS) is baked into the image and never gets wiped. Every time the Space wakes up or restarts, your exact server code boots right back up automatically.
+• Only new files created while running get wiped: If your app saves a brand-new database file (like users.db) or an uploaded .wav file onto the Space's local hard drive after booting, that temporary upload gets wiped on restart.
+That is why connecting Supabase (free tier) fixes it completely:
+1. Hugging Face Spaces holds your permanent app + Playwright auto-push code (never wiped).
+2. Supabase holds your permanent database (artist accounts, track titles, royalty stats) and temporary .wav/artwork uploads until Playwright finishes pushing them to SpaceMedia (never wiped).
+If you still hate the idea of Hugging Face Spaces entirely, Koyeb works the exact same way (permanent code deployment, £0/month, no credit card required) without Hugging Face's 48-hour sleep timer.
+If you want to start building this right now, tell me whether you prefer Node.js (Next.js) or Python (FastAPI) and I'll give you the single-server code for your custom dashboard + Playwright SpaceMedia auto-push robot.
+AI responses may include mistakes. Learn more
+
+BUT I DOTN WANT  IT TO GET WIPEE
+
+If you want persistent disk storage on your single server so nothing on the hard drive ever gets wiped—even on restarts—for £0/month with no credit card required, use Fly.io (Legacy/Free Volume allowance) or Serv00, or run it on your own PC/old laptop.
+
+Free Options Where Local Disk Files Never Get Wiped
+
+• Serv00 (Free Shell/VPS Hosting):
+	• Cost: £0/month, no credit card required.
+	• Storage: Gives you 3 GB of permanent disk storage (files never get wiped on restart), 512 MB RAM, Node.js/Python support, and PostgreSQL/MySQL databases built right onto the same server.
+• Your Own PC / Old Laptop (Self-Hosted):
+	• Cost: £0/month, zero third-party limits, 100% permanent local hard drive storage.
+	• How it goes online: Expose your local dashboard safely to the internet using a free Cloudflare Tunnel (cloudflared), which gives you a free HTTPS domain (yourdomain.com) pointed straight to your machine without opening router ports.
+
+Why You Still Shouldn't Store Large WAVs Locally
+
+Even with permanent disk storage, free hosts only give you 1 GB to 3 GB of total disk space—about 20–40 uncompressed WAV files before the drive fills up.
+The cleanest way to ensure zero wipes and zero disk-full crashes is:
+1. Keep your entire app, database, and UI on one permanent server (like Serv00 or your own PC via Cloudflare Tunnel).
+2. Have your Playwright robot delete temporary WAV files from disk immediately after SpaceMedia confirms the upload, since SpaceMedia stores the master audio permanently on their end anyway.
+If you want to set this up right now, tell me whether you want to host on Serv00 or run on your own PC with a free Cloudflare Tunnel (and whether you prefer Node.js or Python), and I'll give you the starter code.
+AI responses may include mistakes. Learn more
+
+CLOUDFLARED NERRT WORKS
+
+No problem—if cloudflared gives you errors or fails to connect, skip it completely. You have much simpler, one-command tunnel alternatives that don't require Cloudflare setup, router port forwarding, or third-party cloud storage wipes:
+
+Easier, Zero-Config Alternatives to cloudflared (For Self-Hosting on Your PC)
+
+• Tailscale Funnel: Completely free, zero firewall/router headaches, and gives you a permanent HTTPS URL (your-machine.tailnet.ts.net) straight to your local dashboard with one toggle.
+• Pinggy: Requires zero installation—you just run one standard ssh command in your terminal (ssh -p 443 -R0:localhost:3000 a.pinggy.io) and it immediately gives you a live public HTTPS link to your local app.
+• ngrok: Includes a free static domain (your-name.ngrok-free.app) so your public link never changes, works out of the box with a single command (ngrok http 3000), and never gets stuck on Cloudflare DNS issues.
+
+Why This Solves Everything You Asked For
+
+• One server: Runs right on your own PC/laptop.
+• Zero wipes: Every file and database entry stays permanently on your own hard drive.
+• £0/month & no credit card: Totally free to run your custom dashboard UI and the Playwright SpaceMedia auto-push robot side by side.
+If you want to start building the local dashboard + Playwright auto-push robot right now, tell me whether you prefer Node.js (Next.js) or Python (FastAPI) and I'll give you the starter code to run on localhost:3000.
+AI responses may include mistakes. Learn more
+
+TAILSCALE IS FOR  DEVICES NTO WEBSITES
+
+You're right—standard Tailscale is a private VPN for your own devices, but Tailscale Funnel is a specific public feature built into it that exposes your local web app (localhost:3000) to the open public internet over HTTPS so any artist can visit your website without needing Tailscale installed.
+However, if you want a pure, straightforward web tunnel with zero VPN setup at all, just use ngrok or Pinggy:
+• ngrok: Gives you one free permanent website URL (your-label.ngrok-free.app) that anyone in the world can open in a normal browser, pointed straight at your PC.
+• Pinggy: No app download needed—just run ssh -p 443 -R0:localhost:3000 a.pinggy.io in your terminal to put your local dashboard live on the public web immediately.
+That gives you one server on your own PC, zero wiped files, £0/month, and a live public website for your custom dashboard + Playwright SpaceMedia auto-push robot.
+If you're ready to start writing the code for the dashboard and the Playwright auto-push robot, tell me whether you want to use Node.js (Next.js) or Python (FastAPI) and I'll drop the starter files.
+AI responses may include mistakes. Learn more
+
+BUT I DOTN WNAA RUN TYHE WHOLE ASITE ON MY PC I WAN RUN TEH SCRIPTS ONLY
+
+That is actually a much cleaner and safer setup—your website stays online 24/7 in the cloud, and your PC only runs the Playwright robot when needed (with zero public tunnels needed on your PC).
+
+How This Architecture Works (All £0/Month, Zero Tunnels)
+
+1. Your Custom Website & Dashboard (Vercel or Cloudflare Pages):
+	• Host your full custom UI (Next.js/React) for free in the cloud so artists can log in, upload releases, and check stats 24/7—even when your PC is turned off.
+2. Shared Database & File Storage (Supabase):
+	• Stores user accounts, release metadata, and temporary WAV/artwork files permanently in the cloud for free.
+3. Playwright Auto-Push Script (On Your PC Only):
+	• Your PC runs a lightweight background script that pulls from Supabase (meaning your PC connects out to Supabase—you never expose your PC to the internet or use tunnels).
+	• Whenever your PC is on, the script watches Supabase for any new releases marked "pending_push", automatically downloads the WAV/cover art, logs into SpaceMedia, submits the release, updates the status in Supabase to "submitted", and deletes the temp files from your PC.
+
+Why This Solves Every Issue You Hit
+
+• Website never goes down: Hosted permanently on Vercel/Cloudflare Pages.
+• No tunnels or port forwarding: Your PC only makes outbound requests to Supabase and SpaceMedia.
+• Zero file wipes: Everything stays saved permanently in Supabase and on your local PC drive.
+• £0/month & no credit card: Vercel, Supabase, and your local PC script cost nothing.
+If you want to start building this exact setup right now, tell me whether you prefer Node.js (TypeScript/JavaScript) or Python for the local Playwright auto-push worker, and I'll give you the starter code for both the Supabase queue and the PC robot.
+AI responses may include mistakes. Learn more

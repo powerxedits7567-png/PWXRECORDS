@@ -1,0 +1,440 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Strictly lock admin privileges to the two verified PWX admin accounts
+    function isAdmin() {
+      return isVerified()
+        && request.auth.token.email in ['cms@records.pwxglobal.co.uk', 'powerxeditsbusines@gmail.com'];
+    }
+
+    function isOptionalHttpsUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https://.+'));
+    }
+
+    // Allows HTTPS links OR safe compressed raster images (JPEG/PNG/WEBP) for free-tier profile photos/banners
+    function isOptionalProfileImage(val) {
+      return val is string
+        && (
+          val == ''
+          || (val.size() <= 1000 && val.matches('^https://.+'))
+          || (val.size() <= 350000 && val.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        );
+    }
+
+    function isRequiredHttpsUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https://.+');
+    }
+
+    function isMediaRef(val) {
+      return val is string && (
+        val.matches('^pwx-media://[a-zA-Z0-9_\\-]{8,64}$')
+        || val.matches('^pwx-r2://(artwork|audio)/[a-zA-Z0-9_\\-]{1,128}/[a-f0-9]{24}\\.(jpg|png|tiff|wav|flac|aiff|alac)$')
+      );
+    }
+
+    // Distribution audio rule: allow direct uploaded file (pwx-media://) OR compliant lossless HTTPS URL
+    function isCompliantAudioUrl(val) {
+      return isMediaRef(val)
+        || (isRequiredHttpsUrl(val, 1000) && !val.lower().matches('.*\\.(mp3|m4a|aac|ogg|wma)(\\?.*)?$'));
+    }
+
+    // Distribution artwork rule: allow direct uploaded file (pwx-media://) OR compliant HTTPS URL
+    function isCompliantArtworkUrl(val) {
+      return isMediaRef(val)
+        || (isRequiredHttpsUrl(val, 1000) && !val.lower().matches('.*\\.(webp|gif|svg|bmp)(\\?.*)?$'));
+    }
+
+    // Locked imprint & copyright lines (cannot be altered by artists)
+    function hasLockedCopyright(data) {
+      return data.label == 'PWXRecords Music Distribution'
+        && data.pLine == '℗ ' + data.releaseDate[0:4] + ' PWXRecords Music Distribution'
+        && data.cLine == '© ' + data.releaseDate[0:4] + ' PWXRecords Music Distribution'
+        && data.copyrightLine == '© ' + data.releaseDate[0:4] + ' PWXRecords Music Distribution';
+    }
+
+    // Release type vs track count rules
+    function hasValidTrackCount(releaseType, tracks) {
+      return (releaseType == 'Single' && tracks.size() >= 1 && tracks.size() <= 3)
+        || (releaseType == 'EP' && tracks.size() >= 2 && tracks.size() <= 6)
+        || (releaseType == 'Album' && tracks.size() >= 7 && tracks.size() <= 20);
+    }
+
+    // Title/artist hygiene: disallow URLs and @handles in release title or artist name
+    function isCleanTitleText(val) {
+      return val is string
+        && !val.lower().matches('.*(https?://|www\\.|@|free download).*');
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll(['ownerId', 'stageName', 'bio', 'spotifyUrl', 'appleMusicUrl', 'youtubeUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'stageName', 'bio', 'company', 'position', 'avatarUrl', 'bannerUrl',
+          'spotifyUrl', 'appleMusicUrl', 'youtubeUrl', 'twitterUrl', 'publicProfile',
+          'isAdminBadge', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.stageName is string && data.stageName.size() >= 1 && data.stageName.size() <= 80
+        && data.bio is string && data.bio.size() <= 500
+        && (!('company' in data) || (data.company is string && data.company.size() <= 100))
+        && (!('position' in data) || (data.position is string && data.position.size() <= 100))
+        && (!('avatarUrl' in data) || isOptionalProfileImage(data.avatarUrl))
+        && (!('bannerUrl' in data) || isOptionalProfileImage(data.bannerUrl))
+        && isOptionalHttpsUrl(data.spotifyUrl, 300)
+        && isOptionalHttpsUrl(data.appleMusicUrl, 300)
+        && isOptionalHttpsUrl(data.youtubeUrl, 300)
+        && (!('twitterUrl' in data) || isOptionalHttpsUrl(data.twitterUrl, 300))
+        && (!('publicProfile' in data) || data.publicProfile is bool)
+        && (!('isAdminBadge' in data) || data.isAdminBadge is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['ownerId', 'email', 'legalName', 'spaceMediaEmail', 'payoutMethod', 'payoutDetails', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'legalName', 'birthdate', 'spaceMediaEmail',
+          'payoutMethod', 'payoutDetails', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.legalName is string && data.legalName.size() <= 120
+        && (!('birthdate' in data) || (data.birthdate is string && data.birthdate.size() <= 20))
+        && data.spaceMediaEmail is string && data.spaceMediaEmail.size() <= 200
+        && data.payoutMethod is string && data.payoutMethod in ['bank_transfer', 'paypal', 'wise']
+        && data.payoutDetails is string && data.payoutDetails.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRelease(data) {
+      return data.keys().hasAll([
+          'ownerId', 'artistName', 'title', 'releaseType', 'genre', 'language', 'releaseDate',
+          'explicit', 'youtubeContentId', 'label', 'audioUrl', 'artworkUrl', 'copyrightLine',
+          'pLine', 'cLine', 'songwriterCredits', 'complianceAccepted', 'trackTitles', 'platforms',
+          'status', 'upc', 'isrc', 'spotifyUrl', 'appleMusicUrl', 'streams', 'earningsGbp',
+          'workerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'artistName', 'title', 'releaseType', 'genre', 'secondaryGenre', 'language',
+          'releaseDate', 'explicit', 'youtubeContentId', 'label', 'audioUrl', 'artworkUrl',
+          'copyrightLine', 'pLine', 'cLine', 'songwriterCredits', 'complianceAccepted',
+          'trackTitles', 'trackDetails', 'platforms', 'status', 'upc', 'isrc', 'spotifyUrl',
+          'appleMusicUrl', 'streams', 'earningsGbp', 'workerNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 100
+        && isCleanTitleText(data.artistName)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isCleanTitleText(data.title)
+        && data.releaseType is string && data.releaseType in ['Single', 'EP', 'Album']
+        && data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60
+        && (!('secondaryGenre' in data) || (data.secondaryGenre is string && data.secondaryGenre.size() <= 60))
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 40
+        && data.releaseDate is string && data.releaseDate.size() == 10 && data.releaseDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.explicit is bool
+        && data.youtubeContentId is bool
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && isCompliantAudioUrl(data.audioUrl)
+        && isCompliantArtworkUrl(data.artworkUrl)
+        && data.copyrightLine is string && data.copyrightLine.size() <= 140
+        && data.pLine is string && data.pLine.size() <= 140
+        && data.cLine is string && data.cLine.size() <= 140
+        && data.songwriterCredits is string && data.songwriterCredits.size() >= 2 && data.songwriterCredits.size() <= 300
+        && data.complianceAccepted is bool && data.complianceAccepted == true
+        && data.trackTitles is list && hasValidTrackCount(data.releaseType, data.trackTitles)
+        && data.trackTitles[0] is string && data.trackTitles[0].size() >= 1 && data.trackTitles[0].size() <= 140
+        && (!('trackDetails' in data) || (data.trackDetails is list && data.trackDetails.size() >= 1 && data.trackDetails.size() <= 20))
+        && data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 60
+        && data.platforms[0] is string && data.platforms[0].size() >= 1 && data.platforms[0].size() <= 80
+        && data.status is string && data.status in [
+          'pending_review', 'approved_push', 'pushing', 'submitted',
+          'in_review', 'live', 'rejected', 'failed', 'takedown_requested', 'taken_down'
+        ]
+        && data.upc is string && data.upc.size() <= 32
+        && data.isrc is string && data.isrc.size() <= 32
+        && isOptionalHttpsUrl(data.spotifyUrl, 300)
+        && isOptionalHttpsUrl(data.appleMusicUrl, 300)
+        && data.streams is int && data.streams >= 0 && data.streams <= 1000000000
+        && (data.earningsGbp is int || data.earningsGbp is float) && data.earningsGbp >= 0 && data.earningsGbp <= 10000000
+        && data.workerNote is string && data.workerNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayout(data) {
+      return data.keys().hasAll(['ownerId', 'artistName', 'amountGbp', 'method', 'destination', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'artistName', 'amountGbp', 'method', 'destination', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 100
+        && (data.amountGbp is int || data.amountGbp is float) && data.amountGbp >= 1 && data.amountGbp <= 100000
+        && data.method is string && data.method in ['bank_transfer', 'paypal', 'wise']
+        && data.destination is string && data.destination.size() >= 3 && data.destination.size() <= 240
+        && data.status is string && data.status in ['requested', 'approved', 'paid', 'rejected']
+        && data.adminNote is string && data.adminNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkerStatus(data) {
+      return data.keys().hasAll(['state', 'lastMessage', 'processedCount', 'updatedAt'])
+        && data.keys().hasOnly(['state', 'lastMessage', 'processedCount', 'updatedAt'])
+        && data.state is string && data.state in ['idle', 'pushing', 'syncing', 'session_expired', 'error']
+        && data.lastMessage is string && data.lastMessage.size() <= 300
+        && data.processedCount is int && data.processedCount >= 0 && data.processedCount <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Non-secret login provider config (client secrets are NEVER stored in Firestore)
+    function isValidAuthProvider(data) {
+      return data.keys().hasAll([
+          'id', 'label', 'type', 'enabled', 'clientId',
+          'authorizeUrl', 'tokenUrl', 'userInfoUrl', 'scope', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'label', 'type', 'enabled', 'clientId',
+          'authorizeUrl', 'tokenUrl', 'userInfoUrl', 'scope', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.type is string && data.type in ['discord', 'github', 'spotify', 'facebook', 'custom']
+        && data.enabled is bool
+        && data.clientId is string && data.clientId.size() <= 200
+        && isOptionalHttpsUrl(data.authorizeUrl, 400)
+        && isOptionalHttpsUrl(data.tokenUrl, 400)
+        && isOptionalHttpsUrl(data.userInfoUrl, 400)
+        && data.scope is string && data.scope.size() <= 240
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'fileName', 'contentType', 'sizeBytes', 'chunkCount', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'fileName', 'contentType', 'sizeBytes', 'chunkCount', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.kind is string && data.kind in ['artwork', 'audio']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 140
+        && data.contentType is string && data.contentType.size() >= 3 && data.contentType.size() <= 120
+        && data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 50 * 1024 * 1024
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['ownerId', 'index', 'data'])
+        && data.keys().hasOnly(['ownerId', 'index', 'data'])
+        && isValidId(data.ownerId)
+        && data.index is int && data.index >= 0 && data.index < 120
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 750000;
+    }
+
+    // Startup connection check document (authenticated get only)
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list, write: if false;
+    }
+
+    // Admin registry fully locked
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+
+    // Artist profile (owner/admin always; anyone can read public profiles)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin() || existing().publicProfile == true);
+      allow list: if isAdmin() || (isSignedIn() && existing().publicProfile == true);
+      allow create: if isVerified() && isValidId(userId) && isValidUserPublic(incoming())
+        && incoming().ownerId == request.auth.uid
+        && request.auth.uid == userId
+        && (!('isAdminBadge' in incoming()) || incoming().isAdminBadge == false || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserPublic(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'stageName', 'bio', 'company', 'position', 'avatarUrl', 'bannerUrl',
+            'spotifyUrl', 'appleMusicUrl', 'youtubeUrl', 'twitterUrl', 'publicProfile',
+            'updatedAt'
+          ]))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Isolated private contact, birthdate & payout info
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isVerified() && isValidId(userId) && isValidId(docId) && docId == 'info'
+          && isValidUserPrivate(incoming())
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(docId) && docId == 'info'
+          && isValidUserPrivate(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'email', 'legalName', 'birthdate', 'spaceMediaEmail', 'payoutMethod',
+              'payoutDetails', 'updatedAt'
+            ]))
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    // Artist release queue: artists submit as pending_review; ONLY admin can set approved_push
+    match /releases/{releaseId} {
+      allow get: if isSignedIn() && isValidId(releaseId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(releaseId) && isValidRelease(incoming())
+        && hasLockedCopyright(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'pending_review'
+        && incoming().streams == 0
+        && incoming().earningsGbp == 0
+        && incoming().workerNote == ''
+        && incoming().upc.matches('^(\\d{12,13})?$')
+        && incoming().isrc.matches('^([A-Z]{2}[A-Z0-9]{3}\\d{7})?$')
+        && incoming().spotifyUrl == ''
+        && incoming().appleMusicUrl == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(releaseId) && isValidRelease(incoming())
+        && hasLockedCopyright(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status in ['pending_review', 'rejected', 'failed']
+            && incoming().status == 'pending_review'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'artistName', 'title', 'releaseType', 'genre', 'secondaryGenre', 'language',
+              'releaseDate', 'explicit', 'youtubeContentId', 'label', 'audioUrl', 'artworkUrl',
+              'copyrightLine', 'pLine', 'cLine', 'songwriterCredits', 'complianceAccepted',
+              'trackTitles', 'trackDetails', 'platforms', 'status', 'workerNote', 'updatedAt'
+            ])
+            && incoming().workerNote == existing().workerNote
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status in ['submitted', 'in_review', 'live']
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'audioUrl', 'artworkUrl', 'songwriterCredits', 'trackDetails', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().status in ['submitted', 'in_review', 'live']
+            && incoming().status == 'takedown_requested'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(releaseId) && (
+        isAdmin() || (existing().ownerId == request.auth.uid && existing().status in ['pending_review', 'rejected'])
+      );
+    }
+
+    // Artist payout requests
+    match /payouts/{payoutId} {
+      allow get: if isSignedIn() && isValidId(payoutId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(payoutId) && isValidPayout(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'requested'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(payoutId) && isValidPayout(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isAdmin() && isValidId(payoutId);
+    }
+
+    // Local PC background distribution worker heartbeat — strictly admin-only
+    match /workerStatus/{statusId} {
+      allow get: if isAdmin() && isValidId(statusId);
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(statusId) && statusId == 'main'
+        && isValidWorkerStatus(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Dynamic third-party login providers (enabled entries public-read, NO secrets; admin write)
+    match /authProviders/{providerId} {
+      allow get: if isValidId(providerId) && (existing().enabled == true || isAdmin());
+      allow list: if existing().enabled == true || isAdmin();
+      allow create, update: if isAdmin() && isValidId(providerId)
+        && incoming().id == providerId
+        && isValidAuthProvider(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    // Direct chunked cover artwork and audio uploads (owner & admin only)
+    match /mediaAssets/{assetId} {
+      allow get: if isSignedIn() && isValidId(assetId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(assetId)
+        && isValidMediaAsset(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(assetId) && (existing().ownerId == request.auth.uid || isAdmin());
+
+      match /chunks/{chunkId} {
+        allow get: if isSignedIn() && isValidId(assetId) && isValidId(chunkId)
+          && (get(/databases/$(database)/documents/mediaAssets/$(assetId)).data.ownerId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && isValidId(assetId)
+          && (get(/databases/$(database)/documents/mediaAssets/$(assetId)).data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerified() && isValidId(assetId) && isValidId(chunkId)
+          && isValidMediaChunk(incoming())
+          && incoming().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/mediaAssets/$(assetId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(assetId) && isValidId(chunkId)
+          && (get(/databases/$(database)/documents/mediaAssets/$(assetId)).data.ownerId == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

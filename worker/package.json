@@ -1,0 +1,17 @@
+{
+  "name": "pwx-holatune-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "node pwx-holatune-worker.mjs --login",
+    "start": "node pwx-holatune-worker.mjs",
+    "once": "node pwx-holatune-worker.mjs --once",
+    "sync": "node pwx-holatune-worker.mjs --sync"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "firebase-admin": "^13.0.2",
+    "playwright": "^1.49.1"
+  }
+}

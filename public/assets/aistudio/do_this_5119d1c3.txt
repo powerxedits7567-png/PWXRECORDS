@@ -1,0 +1,128 @@
+You can build a $0 automated pipeline that takes submissions from your custom website and pushes them straight into HolaTune as drafts—without you lifting a finger per upload—by pairing a free custom frontend with a free Playwright browser automation script.
+Because HolaTune has no public API, a headless browser script is the only way to automate uploads into it at $0 cost.
+
+How the Free Automated Architecture Works
+
+Show Code
+Download diagram SVG
+1. Custom Frontend ($0): Host a sleek dark-mode upload form on Vercel or Cloudflare Pages (free).
+2. File & Metadata Queue ($0): Save the artist's WAV file and 3000x3000 cover art to Cloudflare R2 (10 GB free) and write the track metadata (title, artist name, genre, ISRC, splits) into a Supabase database row (500 MB free) with status = "pending".
+3. Auto-Uploader Worker ($0): Run a lightweight Node.js + Playwright script on your computer (or a free GitHub Actions cron job / Oracle Cloud Free Tier VM) that checks Supabase every 15 minutes for pending rows.
+4. Automated HolaTune Entry: When a new submission appears, the script automatically logs into your HolaTune account, clicks New Release, fills every metadata field, uploads the WAV and cover art, and saves it—then updates Supabase to status = "uploaded".
+
+Two Non-Negotiable Guardrails
+
+• Save as Draft, don't auto-publish: Have the script stop right before clicking the final "Submit to Stores" button. If a random user uploads a copyrighted Drake beat or AI spam and it goes live under your account, HolaTune will ban your entire label account and freeze all royalties. Reviewing drafts takes 10 seconds instead of 10 minutes per release.
+• Keep your session cookie fresh: Save your HolaTune login session (storageState.json in Playwright) so the script doesn't get blocked by login CAPTCHAs or 2FA prompts.
+If you tell me what tech stack you use (e.g., Next.js, plain HTML/JS, Python, or Node.js) and whether you want to run the script on your own PC or a free cloud server, I can generate the exact upload form and Playwright automation code for you.
+AI responses may include mistakes. Learn more
+
+I DOTN WANT A DRAFT
+
+If you want the script to click the final "Submit" button automatically with zero human review, you just include that final click in your Playwright script—nothing technically stops you from doing it.
+However, if you make it 100% hands-off, you must add automated guardrails in your code so random users don't get your HolaTune account banned within a week.
+
+What Happens If You Auto-Submit Without Checks
+
+• Instant account termination: If someone uploads a stolen beat, uncleared sample, or copyrighted track, DSPs (Spotify/Apple) flag your distributor account—HolaTune will shut down your whole account and freeze all royalties.
+• Rejected releases: If an artist uploads a 2900x2900 image instead of 3000x3000, or an MP3 instead of WAV, HolaTune's form will throw an error and crash your script mid-upload.
+
+Automated Guardrails to Build Into Your Script ($0)
+
+If you want a true zero-touch auto-submit pipeline, make your frontend and Playwright script enforce these rules automatically before submitting:
+1. Strict Frontend Validation: Block the form from even submitting unless the audio is a valid .wav (16/24-bit, 44.1kHz+) and the cover art is an exact 3000x3000px .jpg/.png with no blurry scaling.
+2. Automated Audio Fingerprinting (Free Tier): Pass the audio through ACRCloud (free trial/tier) or AudD before triggering Playwright—if it matches an existing copyrighted song, auto-reject it on your site immediately.
+3. Final Submit + Error Catching: In Playwright, click the final Distribute / Submit button, wait for the confirmation toast/URL redirect, and screenshot the result into your database so you know it went through.
+4. Rate-Limit Your Users: Require email verification and cap free users to 1–2 uploads per week so bots don't flood your HolaTune account with AI spam.
+If you tell me what programming language you prefer (Node.js or Python) and where you want to host the worker (your own PC vs. a free cloud VM), I can write the exact end-to-end auto-submit Playwright script and validation logic for you.
+AI responses may include mistakes. Learn more
+
+NO I CHECK IT MYSELKF I JUST FDOTN FUCMING HAVE TIME TO DO IT
+
+Got it—you check the tracks yourself, you just don't have time to waste clicking through HolaTune's upload forms and typing metadata over and over.
+That actually makes the automation 10x cleaner and safer: you get a 1-click "Approve" button on your end, and the script handles the entire HolaTune upload and final submit automatically.
+
+Your Exact Hands-Off Workflow ($0 Cost)
+
+1. Artist submits on your custom site: They upload their WAV, 3000x3000 artwork, and metadata into your custom form (stored free in Supabase + Cloudflare R2).
+2. You listen & click "Approve" (takes 15 seconds): You get a notification (Discord webhook or email) with a player to preview the track, see the cover art, and click a single Approve button.
+3. Script auto-uploads & submits to HolaTune: Clicking Approve flips the status in Supabase, which triggers your Playwright script to log into HolaTune, fill every field, upload the files, and click the final Submit button—no drafts, no manual data entry.
+
+What You Need to Build It
+
+• Frontend + Admin Approve Page: Next.js or plain HTML/JS hosted free on Vercel or Cloudflare Pages.
+• Storage + Queue: Cloudflare R2 (10 GB free for WAVs) + Supabase (500 MB free database).
+• Auto-Submit Worker: A Node.js + Playwright script running in the background on your PC (or a free Oracle Cloud VM) that watches for approved rows and submits them straight through HolaTune.
+If you tell me what language you want the code in (Node.js/JavaScript or Python) and whether you already have a frontend started, I can write the exact 1-click Approve + Playwright auto-submit code for you right now.
+AI responses may include mistakes. Learn more
+
+I DONT WANT 10 GB FREE ITS GONA GET FILLED UO
+
+Auto-delete the files from your storage bucket right after your script finishes uploading them to HolaTune.
+Once HolaTune has ingested the WAV and cover art onto their servers, you don't need to keep those files sitting in your bucket—so your 10 GB free limit will never fill up, even if you process thousands of releases.
+
+How Your Storage Stays at ~0% Forever
+
+1. Artist uploads: WAV (~40 MB) + artwork (~3 MB) go into Cloudflare R2 (10 GB free = holds ~230+ pending tracks at the exact same time).
+2. You click Approve: You preview the stream directly from R2 and click Approve.
+3. Script uploads & purges:
+	• Playwright downloads the WAV + artwork temporarily to your worker, uploads them to HolaTune, and clicks Submit.
+	• As soon as HolaTune confirms the submission succeeded, the script runs deleteObject() on Cloudflare R2 and deletes the local temp files—freeing up that ~43 MB immediately.
+4. Safety net: Add a free Cloudflare R2 Object Lifecycle Rule that automatically deletes any file older than 7 days (in case you reject a track or never approve it), guaranteeing your bucket never hits 10 GB even if you walk away for a month.
+
+Bottom Line
+
+With auto-delete on upload + a 7-day lifecycle wipe, 10 GB free handles infinite total releases as long as you don't have more than ~230 unapproved tracks sitting in your review queue at the exact same second.
+If you tell me Node.js or Python and whether you already have a site/domain ready, I can generate the full upload page, 1-click approve dashboard, and Playwright + R2 auto-delete script for you.
+AI responses may include mistakes. Learn more
+
+i dont want liek 5 scripts
+
+You don't need 5 scripts—you can run the entire thing inside one single Node.js app (server.js).
+One file handles your upload website, your 1-click Approve dashboard, the HolaTune Playwright auto-uploader, and the automatic file deletion—with zero external cloud storage (no R2, no Supabase) needed.
+
+How One Single File Does Everything ($0 Cost)
+
+1. Your website + Approve page: server.js (using Express) serves your public upload form (/) and your password-protected review page (/admin).
+2. Local temp folder (./uploads): When an artist submits, their WAV and cover art save straight into a local folder on your PC/server—using your own hard drive space instead of a 10 GB cloud limit.
+3. 1-click Approve + Auto-Submit: When you click Approve on /admin, that exact same server.js process launches Playwright in the background, logs into HolaTune, fills out the form, uploads the files, and clicks Submit.
+4. Instant cleanup: The second HolaTune confirms submission (or when you click Reject), server.js immediately deletes the WAV and artwork from ./uploads (fs.unlinkSync) so your disk stays empty.
+
+What You Need to Run It
+
+• 1 folder containing:
+	• server.js (the entire backend + Playwright bot)
+	• public/index.html (your sleek artist upload page)
+	• public/admin.html (your 1-click listen & Approve page)
+• Free hosting: Run it directly on your PC (exposed via free Cloudflare Tunnel so artists can access your custom domain without opening ports) or on a free Oracle Cloud Always Free server.
+If you want me to write the complete server.js, index.html, and admin.html code right now, just confirm if Node.js works for you (or let me know if you prefer Python).
+AI responses may include mistakes. Learn more
+
+but i doint want oit moving jky mosue arround n shit
+
+It won't touch your mouse or keyboard at all—Playwright runs in "headless" mode (headless: true), meaning it operates in an invisible background browser process while you use your PC normally.
+
+How Headless Mode Works on Your Computer
+
+• Zero cursor movement: It does not hijack your physical mouse, keyboard, or active screen. You can game, produce music, or browse the web while it uploads in the background.
+• No pop-up windows: With headless: true, Chrome runs silently in the background without opening a visible window on your desktop.
+• One-time login: You only run it visible (headless: false) once to log into HolaTune manually so it saves your session cookie (auth.json). After that, every single upload runs 100% invisibly in the background.
+If you're ready for the complete single-file server.js + HTML pages with invisible headless mode built in, let me know if Node.js works for you (or if you prefer Python).
+AI responses may include mistakes. Learn more
+
+but it doent know what my login is n shit how
+
+You log in manually once, and Playwright saves your browser session into a local file (auth.json) so it never needs your password again.
+
+How the One-Time Login Works
+
+1. Run a 10-second setup command (node server.js --login): This opens a visible Chrome window straight to HolaTune's login page.
+2. You sign in normally: Type your email, password, and complete any 2FA or CAPTCHA yourself just like you always do.
+3. Session saved locally: Once you reach your HolaTune dashboard, you press Enter in your terminal. Playwright saves your login cookies and local storage into auth.json right inside your project folder (never sent anywhere else).
+4. Invisible uploads forever: From that point on, every time you click Approve, the invisible background browser loads auth.json and opens HolaTune already logged into your account.
+
+What If HolaTune Logs You Out Months Later?
+
+If your session cookie ever expires, your admin page shows a "Session Expired" alert, and you just re-run node server.js --login for 10 seconds to refresh auth.json.
+Want me to generate the complete server.js (including --login mode, invisible uploader, and auto-delete) + index.html + admin.html right now?
+AI responses may include mistakes. Learn more
